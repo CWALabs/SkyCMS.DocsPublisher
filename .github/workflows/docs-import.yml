@@ -1,0 +1,38 @@
+name: Docs Import
+
+on:
+  push:
+    paths:
+      - "Docs/**"
+      - ".skycms/**"
+
+jobs:
+  import-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install markdown-it
+        run: npm install -g markdown-it
+
+      - name: Detect changes
+        id: diff
+        run: |
+          git diff --name-status ${{ github.sha }} ${{ github.sha }}^ > diff.txt
+          cat diff.txt
+
+      - name: Import docs
+        env:
+          SKYCMS_API_URL: ${{ secrets.SKYCMS_API_URL }}
+          SKYCMS_API_KEY: ${{ secrets.SKYCMS_API_KEY }}
+          SKYCMS_TENANT_HOST: ${{ secrets.SKYCMS_TENANT_HOST }}
+        run: |
+          node .skycms/scripts/import-docs.js diff.txt
